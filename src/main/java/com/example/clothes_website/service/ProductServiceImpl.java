@@ -158,6 +158,21 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.mapToResponse(product);
     }
 
+    @Override
+    public boolean activeProduct(int productId) {
+        Product product = getProductById(productId);
+
+        if (product.getIsDeleted()) {
+            throw new BadRequestException("Product is deleted, so can not active product");
+        }
+
+        boolean currentActive = product.getIsActive();
+        product.setIsActive(!currentActive);
+        productRepository.save(product);
+
+        return product.getIsActive();
+    }
+
     private void validatePriceRange(Double minPrice, Double maxPrice) {
         if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
             throw new BadRequestException("Giá tối thiểu không được lớn hơn giá tối đa");

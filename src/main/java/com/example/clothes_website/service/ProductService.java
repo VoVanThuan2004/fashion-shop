@@ -19,4 +19,6 @@ public interface ProductService {
     Page<ProductResponse> getProductsForAdmin(AdminProductSearchRequest request);
 
     ProductResponse updateProductStatus(int productId);
+
+    boolean activeProduct(int productId);
 }

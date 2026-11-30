@@ -10,10 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,6 +30,21 @@ public class AdminProductController {
                 .code(HttpStatus.OK.value())
                 .message("Lấy danh sách sản phẩm cho admin")
                 .data(productResponses)
+                .build());
+    }
+
+    // Active product
+    @PutMapping("/{productId}/active")
+    public ResponseEntity<ApiResponse<?>> activeProduct(
+            @PathVariable int productId
+    ) {
+        boolean isActive = productService.activeProduct(productId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.builder()
+                        .status("success")
+                        .code(HttpStatus.OK.value())
+                        .message(isActive ? "Actived product successfully" : "Inactived product successfully")
+                        .data(isActive)
                 .build());
     }
 }
