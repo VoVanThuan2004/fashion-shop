@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Getter @Setter
@@ -11,11 +12,10 @@ import java.time.LocalDateTime;
 public class CouponResponse {
     private int couponId;
     private String couponCode;
-    private double discountPrice;
-    private int quantity;
+    private Double discountPrice;
+    private Double minOrderValue;
+    private int usageLimit;
+    private int usedCount;
     private boolean isActive;
-    private LocalDateTime expiredTime;
-
-    private LocalDateTime createdTime;
-    private LocalDateTime updatedTime;
+    private Instant expiredAt;
 }

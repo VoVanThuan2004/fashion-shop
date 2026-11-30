@@ -1,15 +1,24 @@
 package com.example.clothes_website.service;
 
+import com.example.clothes_website.dto.request.CouponFilterRequest;
 import com.example.clothes_website.dto.request.CouponRequest;
 import com.example.clothes_website.dto.response.ApiResponse;
 import com.example.clothes_website.dto.response.CouponResponse;
 import com.example.clothes_website.entity.Coupon;
+import com.example.clothes_website.exception.ResourceNotFoundException;
+import com.example.clothes_website.mapper.CouponMapper;
 import com.example.clothes_website.repository.CouponRepository;
+import com.example.clothes_website.specification.CouponSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -19,117 +28,110 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CouponServiceImpl implements CouponService {
     private final CouponRepository couponRepository;
+    private final CouponMapper couponMapper;
 
     @Override
-    public ResponseEntity<ApiResponse<?>> createCoupon(CouponRequest couponRequest) {
-        // Kiểm tra request body
-        if (couponRequest.getCouponCode() == null || couponRequest.getQuantity() == null
-            || couponRequest.getDiscountPrice() == null || couponRequest.getExpiredTime() == null
-        ) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.builder()
-                            .status("error")
-                            .code(HttpStatus.BAD_REQUEST.value())
-                            .message("Vui lòng nhập đầy đủ thông tin: couponCode, quantity, discountPrice, expiredTime")
-                            .build());
-        }
+    public CouponResponse createCoupon(CouponRequest couponRequest) {
+        String couponCode = couponRequest.getCouponCode();
 
-        // Kiểm tra số lượng
-        if (couponRequest.getQuantity() < 1) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.builder()
-                            .status("error")
-                            .code(HttpStatus.BAD_REQUEST.value())
-                            .message("Số lượng phải lớn hơn bằng 1")
-                            .build());
-        }
+        if (couponCode == null || couponCode.isBlank()) {
+            couponCode = generateCouponCode();
+        } else {
+            couponCode = couponCode.trim().toUpperCase();
 
-        // Kiểm tra expiredTime phải lớn hơn thời gian hiện tại
-        if (couponRequest.getExpiredTime().isBefore(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")))) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.builder()
-                            .status("error")
-                            .code(HttpStatus.BAD_REQUEST.value())
-                            .message("Thời gian hết hạn không hợp lệ, chậm hơn thời gian hiện tại")
-                            .build());
+            if (couponRepository.existsByCouponCode(couponCode)) {
+                throw new RuntimeException("Mã coupon đã tồn tại");
+            }
         }
 
         // Tạo coupon
         Coupon coupon = Coupon.builder()
                 .couponCode(couponRequest.getCouponCode())
-                .quantity(couponRequest.getQuantity())
                 .discountPrice(couponRequest.getDiscountPrice())
+                .minOrderValue(couponRequest.getMinOrderValue())
+                .usageLimit(couponRequest.getUsageLimit())
+                .usedCount(0)
                 .isActive(true)
-                .expiredTime(couponRequest.getExpiredTime())
-                .createdTime(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")))
+                .expiredAt(couponRequest.getExpiredAt())
                 .build();
 
         coupon = couponRepository.save(coupon);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.builder()
-                        .status("success")
-                        .code(HttpStatus.CREATED.value())
-                        .message("Mã giảm giá tạo thành công")
-                        .data(coupon)
-                        .build());
+        return couponMapper.mapToResponse(coupon);
     }
 
     @Override
-    public ResponseEntity<ApiResponse<List<CouponResponse>>> getAllCoupons() {
+    public List<CouponResponse> getAllCoupons() {
         List<Coupon> coupons = couponRepository.findAllCoupons();
 
         // Chuyển sang response
-        List<CouponResponse> couponResponses = coupons.stream()
-                .map(coupon -> CouponResponse.builder()
-                        .couponId(coupon.getCouponId())
-                        .couponCode(coupon.getCouponCode())
-                        .quantity(coupon.getQuantity())
-                        .discountPrice(coupon.getDiscountPrice())
-                        .isActive(coupon.isActive())
-                        .expiredTime(coupon.getExpiredTime())
-                        .createdTime(coupon.getCreatedTime())
-                        .updatedTime(coupon.getUpdatedTime())
-                        .build())
-                .toList();
-
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(ApiResponse.<List<CouponResponse>>builder()
-                        .status("success")
-                        .code(HttpStatus.OK.value())
-                        .message("Lấy danh sách mã giảm giá")
-                        .data(couponResponses)
-                        .build());
+        return couponMapper.mapToResponseList(coupons);
     }
 
     @Override
-    public ResponseEntity<ApiResponse<?>> updateCoupon(Integer couponId, CouponRequest couponRequest) {
+    public CouponResponse updateCoupon(Integer couponId, CouponRequest couponRequest) {
         // Kiểm tra Coupon
-        Optional<Coupon> coupon = couponRepository.findById(couponId);
-        if (coupon.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(ApiResponse.builder()
-                            .status("error")
-                            .code(HttpStatus.NOT_FOUND.value())
-                            .message("Mã giảm giá không tồn tại với ID: " + couponId)
-                            .build());
-        }
+        Coupon coupon = getCouponById(couponId);
 
         // Cập nhật thông tin Coupon
-        coupon.get().setCouponCode(couponRequest.getCouponCode());
-        coupon.get().setQuantity(couponRequest.getQuantity());
-        coupon.get().setDiscountPrice(couponRequest.getDiscountPrice());
-        coupon.get().setExpiredTime(couponRequest.getExpiredTime());
-        coupon.get().setUpdatedTime(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+        coupon.setCouponCode(couponRequest.getCouponCode());
+        coupon.setDiscountPrice(couponRequest.getDiscountPrice());
+        coupon.setMinOrderValue(couponRequest.getMinOrderValue());
+        coupon.setUsageLimit(couponRequest.getUsageLimit());
+        coupon.setExpiredAt(couponRequest.getExpiredAt());
 
-        Coupon updatedCoupon = couponRepository.save(coupon.get());
+        couponRepository.save(coupon);
 
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(ApiResponse.builder()
-                        .status("success")
-                        .code(HttpStatus.OK.value())
-                        .message("Mã giảm giá đã cập nhật thành công")
-                        .data(updatedCoupon)
-                        .build());
+        return couponMapper.mapToResponse(coupon);
+    }
+
+    @Override
+    public Page<CouponResponse> getCoupons(CouponFilterRequest request, int page, int size, String sortBy, String sortDir) {
+        // Validate sorting field
+        List<String> allowedSortFields = List.of(
+                "createdAt",
+                "expiredAt",
+                "discountPrice",
+                "minOrderValue",
+                "couponCode"
+        );
+
+        if (!allowedSortFields.contains(sortBy)) {
+            throw new IllegalArgumentException("Invalid sort field");
+        }
+
+        Sort.Direction direction = Sort.Direction.fromString(sortDir);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(direction, sortBy)
+        );
+
+        Page<Coupon> coupons = couponRepository.findAll(
+                CouponSpecification.filter(request),
+                pageable
+        );
+
+        return coupons.map(couponMapper::mapToResponse);
+    }
+
+    private String generateCouponCode() {
+        String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        SecureRandom random = new SecureRandom();
+
+        StringBuilder code = new StringBuilder("VT");
+
+        for (int i = 0; i < 8; i++) {
+            int index = random.nextInt(characters.length());
+            code.append(characters.charAt(index));
+        }
+
+        return code.toString();
+    }
+
+    private Coupon getCouponById(Integer couponId) {
+        return couponRepository.findById(couponId)
+                .orElseThrow(() -> new ResourceNotFoundException("Mã giảm giá không tồn tại"));
     }
 }
