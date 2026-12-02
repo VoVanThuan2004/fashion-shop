@@ -5,6 +5,7 @@ import com.example.clothes_website.cloudinary.UploadResult;
 import com.example.clothes_website.dto.request.AdminProductSearchRequest;
 import com.example.clothes_website.dto.request.ProductRequest;
 import com.example.clothes_website.dto.request.ProductSearchRequest;
+import com.example.clothes_website.dto.response.AdminProductResponse;
 import com.example.clothes_website.dto.response.ProductResponse;
 import com.example.clothes_website.entity.Brand;
 import com.example.clothes_website.entity.Category;
@@ -134,7 +135,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductResponse> getProductsForAdmin(AdminProductSearchRequest request) {
+    public Page<AdminProductResponse> getProductsForAdmin(AdminProductSearchRequest request) {
         validatePriceRange(request.getMinPrice(), request.getMaxPrice());
         validateParentCategory(request.getParentCategoryId());
 
@@ -144,7 +145,7 @@ public class ProductServiceImpl implements ProductService {
         Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), Sort.by(direction, sortField));
         Page<Product> products = productRepository.findAll(ProductSpecification.adminFilter(request), pageable);
 
-        return products.map(productMapper::mapToResponse);
+        return products.map(productMapper::mapToAdminResponse);
     }
 
     @Override

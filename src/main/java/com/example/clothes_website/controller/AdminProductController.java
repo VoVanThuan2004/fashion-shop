@@ -1,8 +1,8 @@
 package com.example.clothes_website.controller;
 
 import com.example.clothes_website.dto.request.AdminProductSearchRequest;
+import com.example.clothes_website.dto.response.AdminProductResponse;
 import com.example.clothes_website.dto.response.ApiResponse;
-import com.example.clothes_website.dto.response.ProductResponse;
 import com.example.clothes_website.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +20,12 @@ public class AdminProductController {
     private final ProductService productService;
 
     @GetMapping("")
-    public ResponseEntity<ApiResponse<Page<ProductResponse>>> getProducts(
+    public ResponseEntity<ApiResponse<Page<AdminProductResponse>>> getProducts(
             @Valid @ModelAttribute AdminProductSearchRequest request
     ) {
-        Page<ProductResponse> productResponses = productService.getProductsForAdmin(request);
+        Page<AdminProductResponse> productResponses = productService.getProductsForAdmin(request);
 
-        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.<Page<ProductResponse>>builder()
+        return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.<Page<AdminProductResponse>>builder()
                 .status("success")
                 .code(HttpStatus.OK.value())
                 .message("Lấy danh sách sản phẩm cho admin")
