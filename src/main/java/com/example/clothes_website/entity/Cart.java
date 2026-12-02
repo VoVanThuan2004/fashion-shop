@@ -15,23 +15,27 @@ import java.util.List;
 @Getter
 @Setter
 @Table(name = "cart", indexes = {
-        @Index(name = "idx_cart_session_id", columnList = "sessionId"),
         @Index(name = "idx_cart_user_id", columnList = "userId")
 })
 public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int cartId;
+    private Long cartId;
 
-    private String sessionId;
-
-    @OneToOne
-    @JoinColumn(name = "userId")
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "userId", unique = true, nullable = false)
     private Users user;
 
-    private int totalQuantity;
-    private double totalPrice;
-
-    @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CartItem> cartItems = new ArrayList<>();
+
+    public void addItem(CartItem item) {
+        cartItems.add(item);
+        item.setCart(this);
+    }
+
+    public void removeItem(CartItem item) {
+        cartItems.remove(item);
+        item.setCart(null);
+    }
 }

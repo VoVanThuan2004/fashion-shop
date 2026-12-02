@@ -5,9 +5,9 @@ import lombok.*;
 @Getter @Setter
 @Builder
 public class CartItemResponse {
-    private int cartItemId;
+    private long cartItemId;
     private int productVariantId;
-    private String productName;
+    private String productVariantName;
     private String productImage;
     private double productPrice;
     private int quantity;

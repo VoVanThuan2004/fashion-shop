@@ -7,17 +7,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
-public interface CartRepository extends JpaRepository<Cart, Integer> {
-    @Query("""
-        select cart from Cart cart
-        where cart.sessionId = :sessionId
-    """)
-    Optional<Cart> findCartBySessionId(@Param("sessionId") String sessionId);
-
-
+public interface CartRepository extends JpaRepository<Cart, Long> {
     @Query("""
         select cart from Cart cart
         where cart.user.userId = :userId
     """)
-    Optional<Cart> findCartByUserId(@Param("userId") Integer userId);
+    Optional<Cart> findCartByUserId(@Param("userId") int userId);
 }

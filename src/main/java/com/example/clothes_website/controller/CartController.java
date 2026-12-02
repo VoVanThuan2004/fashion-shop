@@ -1,68 +1,96 @@
 package com.example.clothes_website.controller;
 
+import com.example.clothes_website.dto.request.CartRequest;
 import com.example.clothes_website.dto.response.ApiResponse;
+import com.example.clothes_website.dto.response.CartResponse;
 import com.example.clothes_website.security.CustomUserDetails;
 import com.example.clothes_website.service.CartService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/cart")
+@RequestMapping("/api/v1/carts")
 public class CartController {
     private final CartService cartService;
 
     // Thêm sản phẩm vào giỏ hàng
-    @PostMapping("/add/")
-    public ResponseEntity<ApiResponse<?>> addCart(
-        @RequestParam Integer productVariantId,
-        @RequestParam Integer quantity,
-        HttpServletRequest request,
-        HttpServletResponse response
+    @PostMapping("")
+    public ResponseEntity<ApiResponse<CartResponse>> addCart(
+        @Valid @RequestBody CartRequest cartRequest,
+        @AuthenticationPrincipal CustomUserDetails customUserDetails
     ) {
-        Integer userId = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        int userId = customUserDetails.getUserId();
 
-        if (authentication != null && authentication.isAuthenticated()
-                && !(authentication.getPrincipal() instanceof String)) {
-            CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-            userId = userDetails.getId();
-        }
-        return cartService.addCart(userId, productVariantId, quantity, request, response);
+        CartResponse cartResponse = cartService.addCart(userId, cartRequest);
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                ApiResponse.<CartResponse>builder()
+                        .status("success")
+                        .code(HttpStatus.OK.value())
+                        .message("Thêm sản phẩm vào giỏ hàng thành công")
+                        .data(cartResponse)
+                        .build()
+        );
     }
 
-    @GetMapping("/")
-    public ResponseEntity<ApiResponse<?>> getCart(HttpServletRequest request) {
-        Integer userId = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    @GetMapping("")
+    public ResponseEntity<ApiResponse<CartResponse>> getCart(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
 
-        if (authentication != null && authentication.isAuthenticated()
-                && !(authentication.getPrincipal() instanceof String)) {
-            CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-            userId = userDetails.getId();
-        }
-        return cartService.getCart(userId, request);
+        CartResponse cartResponse = cartService.getCart(customUserDetails.getUserId());
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                ApiResponse.<CartResponse>builder()
+                        .status("success")
+                        .code(HttpStatus.OK.value())
+                        .message("Lấy giỏ hàng của người dùng thành công")
+                        .data(cartResponse)
+                        .build()
+        );
     }
 
     // Xóa sản phẩm ra khỏi giỏ hàng
-    @DeleteMapping("/{cartItemId}")
-    public ResponseEntity<ApiResponse<?>> deleteCart(
-            @PathVariable Integer cartItemId
+    @DeleteMapping("/items/{cartItemId}")
+    public ResponseEntity<ApiResponse<CartResponse>> removeCartItem(
+            @PathVariable Long cartItemId,
+            @AuthenticationPrincipal CustomUserDetails customUserDetails
     ) {
-        return cartService.deleteCart(cartItemId);
+        CartResponse cartResponse = cartService.removeCartItem(customUserDetails.getUserId(), cartItemId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                ApiResponse.<CartResponse>builder()
+                        .status("success")
+                        .code(HttpStatus.OK.value())
+                        .message("Xóa sản phẩm ra khỏi giỏ hàng thành công")
+                        .data(cartResponse)
+                        .build()
+        );
     }
 
     // Cập nhật số lượng sản phẩm trong giỏ hàng
     @PutMapping("/{cartItemId}/quantity")
-    public ResponseEntity<ApiResponse<?>> updateCartQuantity(
-            @PathVariable Integer cartItemId,
-            @RequestParam Integer quantity
+    public ResponseEntity<ApiResponse<CartResponse>> updateCartQuantity(
+            @PathVariable Long cartItemId,
+            @RequestParam Integer quantity,
+            @AuthenticationPrincipal CustomUserDetails customUserDetails
     ) {
-        return cartService.updateCartQuantity(cartItemId, quantity);
+        CartResponse cartResponse =cartService.updateCartQuantity(customUserDetails.getUserId(), cartItemId, quantity);
+
+        return ResponseEntity.status(HttpStatus.OK).body(
+                ApiResponse.<CartResponse>builder()
+                        .status("success")
+                        .code(HttpStatus.OK.value())
+                        .message("Cập nhật số lượng sản phẩm thành công")
+                        .data(cartResponse)
+                        .build()
+        );
     }
 }

@@ -6,7 +6,7 @@ import lombok.Setter;
 
 @Getter @Setter
 public class OrderRequest {
-    private Integer cartId;
+    private Long cartId;
     private PaymentMethod paymentMethod;
     private Integer couponId;
     private Integer loyaltyPoints;

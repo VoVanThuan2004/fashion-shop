@@ -9,8 +9,8 @@ import java.util.List;
 @Getter @Setter
 @Builder
 public class CartResponse {
-    private int cartId;
-    private List<CartItemResponse> cartItems;
+    private long cartId;
     private double totalPrice;
     private int totalQuantity;
+    private List<CartItemResponse> items;
 }

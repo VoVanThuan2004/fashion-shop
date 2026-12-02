@@ -122,8 +122,8 @@ public class OrderServiceImpl implements OrderService {
 
 
         // Thanh toán
-        Integer totalQuantity = cart.get().getTotalQuantity();
-        Double totalPrice = cart.get().getTotalPrice();
+        Integer totalQuantity = 0;
+        Double totalPrice = 0.0;
         String fullName = user.get().getFullName();
         String shippingAddress = getFullAddress(user.get().getAddresses());
 

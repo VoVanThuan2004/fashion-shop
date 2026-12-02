@@ -1,16 +1,18 @@
 package com.example.clothes_website.service;
 
+import com.example.clothes_website.dto.request.CartRequest;
 import com.example.clothes_website.dto.response.ApiResponse;
+import com.example.clothes_website.dto.response.CartResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 
 public interface CartService {
-    ResponseEntity<ApiResponse<?>> getCart(Integer userId, HttpServletRequest request);
+    CartResponse getCart(int userId);
 
-    ResponseEntity<ApiResponse<?>> addCart(Integer userId, Integer productVariantId, Integer quantity, HttpServletRequest request, HttpServletResponse response);
+    CartResponse addCart(int userId, CartRequest cartRequest);
 
-    ResponseEntity<ApiResponse<?>> deleteCart(Integer cartItemId);
+    CartResponse removeCartItem(int userId, Long cartItemId);
 
-    ResponseEntity<ApiResponse<?>> updateCartQuantity(Integer cartItemId, Integer quantity);
+    CartResponse updateCartQuantity(int userId, Long cartItemId, Integer quantity);
 }

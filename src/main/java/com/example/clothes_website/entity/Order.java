@@ -48,7 +48,7 @@ public class Order {
     private Integer totalQuantity;
     private Double totalPrice;
 
-    private Integer cartId; // Liên kết để truy vấn
+    private Long cartId; // Liên kết để truy vấn
 
     // Thanh toán
     @Enumerated(EnumType.STRING)
